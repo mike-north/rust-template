@@ -1,0 +1,82 @@
+# Builds the npm packages and standalone binaries for every platform, and tests
+# each on its own kind of machine. It publishes nothing: the results are workflow
+# artifacts. Run it by hand, or call it from a release workflow.
+name: Packages
+on:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Keep in step with napi.targets in packages/hello-rust/package.json.
+        include:
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
+            # Builds against an old glibc, so the add-on loads on older systems.
+            flags: --use-napi-cross
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-24.04-arm
+            flags: --use-napi-cross
+          - target: aarch64-apple-darwin
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y strace
+      - run: pnpm install --frozen-lockfile
+      - name: Build
+        run: |
+          cargo build --release --locked -p hello-rust-cli
+          pnpm --filter @mike-north/hello-rust build:native --release --target ${{ matrix.target }} ${{ matrix.flags }}
+          pnpm --filter @mike-north/hello-rust build:ts
+      - name: Install the npm package and check that it starts no native executable
+        run: pnpm check:package
+      - name: Archive the standalone binary
+        run: tar -czf hello-rust-${{ matrix.target }}.tar.gz -C target/release hello-rust
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: binary-${{ matrix.target }}
+          path: hello-rust-${{ matrix.target }}.tar.gz
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: addon-${{ matrix.target }}
+          path: packages/hello-rust/native/*.node
+          if-no-files-found: error
+  pack:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: addon-*
+          path: packages/hello-rust/native
+          merge-multiple: true
+      - run: pnpm --filter @mike-north/hello-rust build:ts
+      - run: node scripts/pack.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-packages
+          path: artifacts/npm/*.tgz
+          if-no-files-found: error

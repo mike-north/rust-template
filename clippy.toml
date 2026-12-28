@@ -1,0 +1,7 @@
+disallowed-types = [
+  { path = "std::process::Command", reason = "this code also runs inside Node, which must never start a native executable" },
+  { path = "tokio::process::Command", reason = "this code also runs inside Node, which must never start a native executable", allow-invalid = true },
+]
+disallowed-methods = [
+  { path = "std::process::exit", reason = "return an exit code instead, so the Node process stays in charge of its own exit" },
+]

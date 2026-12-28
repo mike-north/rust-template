@@ -1,0 +1,18 @@
+{
+  "name": "rust-template",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "build": "cargo build --workspace --exclude hello-rust-node && pnpm -r build",
+    "check": "pnpm check:rust && pnpm check:format && pnpm -r check",
+    "check:rust": "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings",
+    "check:format": "prettier --check .",
+    "fix:format": "cargo fmt --all && prettier --write .",
+    "test": "cargo test --workspace --locked && pnpm -r test",
+    "check:package": "node scripts/pack.mjs && node scripts/check-package.mjs"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
+  }
+}

@@ -1,0 +1,46 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "UNLICENSED"
+publish = false
+
+[workspace.dependencies]
+hello-rust-core = { path = "crates/core" }
+hello-rust-cli = { path = "crates/cli" }
+anstream = "1.0.1"
+anstyle = "1.0.15"
+clap = { version = "4.6.10", features = ["derive"] }
+napi = "3.18.0"
+napi-derive = "3.9.0"
+napi-build = "2.8.0"
+# Default features are off to leave out chrono (RUSTSEC-2026-0543).
+indicatif = "0.18.6"
+rmcp = { version = "3.17.1", default-features = false, features = ["base64", "macros", "server", "transport-io"] }
+schemars = "1.2.3"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+thiserror = "2.0.27"
+tokio = { version = "1.55.1", features = ["rt"] }
+# Its default features are a separate command-line tool.
+toon-format = { version = "0.7.0", default-features = false }
+
+[workspace.lints.rust]
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+disallowed_methods = "deny"
+disallowed_types = "deny"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = "symbols"
+# Keep unwinding: the shared entry point turns a panic into exit code 101, so a
+# panic inside the addon doesn't abort the Node process.
+panic = "unwind"

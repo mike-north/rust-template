@@ -1,0 +1,23 @@
+[package]
+name = "hello-rust-node"
+description = "The Node add-on: exposes the library and the command line to TypeScript"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+hello-rust-core.workspace = true
+hello-rust-cli.workspace = true
+napi.workspace = true
+napi-derive.workspace = true
+
+[build-dependencies]
+napi-build.workspace = true
+
+[lints]
+workspace = true

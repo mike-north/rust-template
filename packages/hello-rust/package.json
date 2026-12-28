@@ -1,0 +1,47 @@
+{
+  "name": "@mike-north/hello-rust",
+  "version": "0.1.0",
+  "description": "Hello World in Rust, usable from TypeScript and npx without a separate executable",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "hello-rust": "dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "restricted"
+  },
+  "napi": {
+    "binaryName": "hello-rust",
+    "targets": [
+      "x86_64-unknown-linux-gnu",
+      "aarch64-unknown-linux-gnu",
+      "aarch64-apple-darwin"
+    ]
+  },
+  "scripts": {
+    "build:native": "napi build --platform --no-js --dts binding.d.ts --manifest-path ../../crates/node/Cargo.toml --output-dir native",
+    "build:ts": "tsc",
+    "build": "pnpm build:native && pnpm build:ts",
+    "check": "tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "@napi-rs/cli": "3.13.0",
+    "@types/node": "22",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
